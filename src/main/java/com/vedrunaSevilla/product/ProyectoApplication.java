@@ -4,8 +4,8 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class PokemonApplication {
+public class ProyectoApplication {
 	public static void main(String[] args) {
-		SpringApplication.run(PokemonApplication.class, args);
+		SpringApplication.run(ProyectoApplication.class, args);
 	}
 }
