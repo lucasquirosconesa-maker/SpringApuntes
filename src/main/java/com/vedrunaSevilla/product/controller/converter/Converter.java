@@ -5,97 +5,170 @@ import java.util.List;
 
 import org.springframework.stereotype.Component;
 
-import com.vedrunaSevilla.product.controller.dto.PokemonAbilityDto;
-import com.vedrunaSevilla.product.controller.dto.PokemonDto;
-import com.vedrunaSevilla.product.controller.dto.PokemonStatsDto;
-import com.vedrunaSevilla.product.controller.dto.TrainerDto;
-import com.vedrunaSevilla.product.persistance.model.Pokemon;
-import com.vedrunaSevilla.product.persistance.model.PokemonAbility;
-import com.vedrunaSevilla.product.persistance.model.PokemonStats;
-import com.vedrunaSevilla.product.persistance.model.Trainer;
+import com.vedrunaSevilla.product.controller.dto.DeveloperDto;
+import com.vedrunaSevilla.product.controller.dto.ProyectoDto;
+import com.vedrunaSevilla.product.controller.dto.StatusDto;
+import com.vedrunaSevilla.product.controller.dto.TechnologyDto;
+import com.vedrunaSevilla.product.persistance.model.Developer;
+import com.vedrunaSevilla.product.persistance.model.Proyecto;
+import com.vedrunaSevilla.product.persistance.model.Status;
+import com.vedrunaSevilla.product.persistance.model.Technology;
+import com.vedrunaSevilla.product.persistance.repository.DeveloperRespository;
+import com.vedrunaSevilla.product.service.ProyectoService;
 
-@Component 
+import lombok.AllArgsConstructor;
+
+@Component
+@AllArgsConstructor
 public class Converter {
+    ProyectoService proyectoService;
+    DeveloperRespository developerRespository;
 
-    public PokemonDto convertToDto(Pokemon pokemon) {
-        PokemonDto pokemonDto = new PokemonDto();
-        pokemonDto.setId(pokemon.getId());
-        pokemonDto.setName(pokemon.getName());
-        pokemonDto.setType(pokemon.getType());
-        pokemonDto.setDescription(pokemon.getDescription());
-        return pokemonDto;
-    }
-    public Pokemon convertToEntity(PokemonDto pokemonDto) {
-        Pokemon pokemon = new Pokemon();
-        pokemon.setName(pokemonDto.getName());
-        pokemon.setType(pokemonDto.getType());
-        pokemon.setDescription(pokemonDto.getDescription());
-        return pokemon;
-    }
-
-    public TrainerDto convertToDto(Trainer trainer) {
-        TrainerDto trainerDto = new TrainerDto();
-        trainerDto.setId(trainer.getId());
-        trainerDto.setName(trainer.getName());
-        trainerDto.setHometown(trainer.getHometown());
-        List<PokemonDto> pokList = new ArrayList();
-        for (Pokemon pokemon : trainer.getPokemonList()) {
-            pokList.add(convertToDto(pokemon));
+    public ProyectoDto convertToDto(Proyecto proyecto) {
+        if (proyecto == null) {
+            return null;
         }
-        trainerDto.setPokemonList(pokList);
-        return trainerDto;
-    }
-    public Trainer convertToEntity(TrainerDto trainerDto) {
-        Trainer trainer = new Trainer();
-        trainer.setName(trainerDto.getName());
-        trainer.setHometown(trainerDto.getHometown());
-        List<Pokemon> pokList = new ArrayList();
-        for (PokemonDto pokemon : trainerDto.getPokemonList()) {
-            pokList.add(convertToEntity(pokemon));
-        }
-        trainer.setPokemonList(pokList);
-        return trainer;
-    }
 
-    public PokemonStatsDto convertToDto(PokemonStats pokemonStats) {
-        PokemonStatsDto dto = new PokemonStatsDto();
-        dto.setPokemon(pokemonStats.getPokemon());
-        dto.setId(pokemonStats.getId());
-        dto.setHp(pokemonStats.getHp());
-        dto.setAtk(pokemonStats.getAtk());
-        dto.setSpAtk(pokemonStats.getSpAtk());
-        dto.setDef(pokemonStats.getDef());
-        dto.setSpDef(pokemonStats.getSpDef());
-        dto.setSpd(pokemonStats.getSpd());
-        dto.setHeight(pokemonStats.getHeight());
-        dto.setWeight(pokemonStats.getWeight());
+        ProyectoDto dto = new ProyectoDto();
+        dto.setId(proyecto.getId());
+        dto.setName(proyecto.getName());
+        dto.setStarDate(proyecto.getStarDate());
+        dto.setEndDate(proyecto.getEndDate());
+        dto.setDescription(proyecto.getDescription());
+        dto.setRepoUrl(proyecto.getRepoUrl());
+        dto.setDemoUrl(proyecto.getDemoUrl());
+        dto.setPicture(proyecto.getPicture());
+        dto.setStatus(convertToDto(proyecto.getStatus()));
+
+        List<Long> developerDtos = new ArrayList<>();
+        if (proyecto.getDeveloperList() != null) {
+            for (Developer developer : proyecto.getDeveloperList()) {
+                developerDtos.add(developer.getId());
+            }
+        }
+        dto.setDeveloperList(developerDtos);
+
         return dto;
     }
-    public PokemonStats convertToEntity(PokemonStatsDto dto) {
-        PokemonStats pokemonStats = new PokemonStats();
-        pokemonStats.setPokemon(dto.getPokemon());
-        pokemonStats.setHp(dto.getHp());
-        pokemonStats.setAtk(dto.getAtk());
-        pokemonStats.setSpAtk(dto.getSpAtk());
-        pokemonStats.setDef(dto.getDef());
-        pokemonStats.setSpDef(dto.getSpDef());
-        pokemonStats.setSpd(dto.getSpd());
-        pokemonStats.setHeight(dto.getHeight());
-        pokemonStats.setWeight(dto.getWeight());
-        return pokemonStats;
+
+    public Proyecto convertToEntity(ProyectoDto dto) {
+        if (dto == null) {
+            return null;
+        }
+
+        Proyecto proyecto = new Proyecto();
+        proyecto.setName(dto.getName());
+        proyecto.setStarDate(dto.getStarDate());
+        proyecto.setEndDate(dto.getEndDate());
+        proyecto.setDescription(dto.getDescription());
+        proyecto.setRepoUrl(dto.getRepoUrl());
+        proyecto.setDemoUrl(dto.getDemoUrl());
+        proyecto.setPicture(dto.getPicture());
+        proyecto.setStatus(convertToEntity(dto.getStatus()));
+
+        List<Developer> developers = new ArrayList<>();
+        if (dto.getDeveloperList() != null) {
+            for (Long developerId : dto.getDeveloperList()) {
+                developers.add(developerRespository.getReferenceById(developerId));
+            }
+        }
+        proyecto.setDeveloperList(developers);
+
+        return proyecto;
     }
 
-    public PokemonAbilityDto convertToDto(PokemonAbility pokemonAbility) {
-        PokemonAbilityDto pokemonAbilityDto = new PokemonAbilityDto();
-        pokemonAbilityDto.setId(pokemonAbility.getId());
-        pokemonAbilityDto.setName(pokemonAbility.getName());
-        pokemonAbilityDto.setDescription(pokemonAbility.getDescription());
-        return pokemonAbilityDto;
+    public DeveloperDto convertToDto(Developer developer) {
+        if (developer == null) {
+            return null;
+        }
+
+        DeveloperDto dto = new DeveloperDto();
+        dto.setId(developer.getId());
+        dto.setName(developer.getName());
+        dto.setSurname(developer.getSurname());
+        dto.setEmail(developer.getEmail());
+        dto.setLinkedinUrl(developer.getLinkedinUrl());
+        dto.setGithubUrl(developer.getGithubUrl());
+
+        List<Long> proyectoIds = new ArrayList<>();
+        if (developer.getProyectoList() != null) {
+            for (Proyecto proyecto : developer.getProyectoList()) {
+                if (proyecto != null && proyecto.getId() != null) {
+                    proyectoIds.add(proyecto.getId());
+                }
+            }
+        }
+        dto.setProyectoIdList(proyectoIds);
+
+        return dto;
     }
-    public PokemonAbility convertToEntity(PokemonAbilityDto pokemonAbilityDto) {
-        PokemonAbility pokemonAbility = new PokemonAbility();
-        pokemonAbility.setName(pokemonAbilityDto.getName());
-        pokemonAbility.setDescription(pokemonAbilityDto.getDescription());
-        return pokemonAbility;
+
+    public Developer convertToEntity(DeveloperDto dto) {
+        if (dto == null) {
+            return null;
+        }
+
+        Developer developer = new Developer();
+        developer.setName(dto.getName());
+        developer.setSurname(dto.getSurname());
+        developer.setEmail(dto.getEmail());
+        developer.setLinkedinUrl(dto.getLinkedinUrl());
+        developer.setGithubUrl(dto.getGithubUrl());
+
+        List<Proyecto> proyectos = new ArrayList<>();
+        if (dto.getProyectoIdList() != null) {
+            for (Long proyectoId : dto.getProyectoIdList()) {
+                Proyecto proyecto = proyectoService.getProyectoById(proyectoId);
+                if (proyecto != null) {
+                    proyectos.add(proyecto);
+                }
+            }
+        }
+        developer.setProyectoList(proyectos);
+
+        return developer;
+    }
+
+    public StatusDto convertToDto(Status status) {
+        if (status == null) {
+            return null;
+        }
+
+        StatusDto dto = new StatusDto();
+        dto.setId(status.getId());
+        dto.setName(status.getName());
+        return dto;
+    }
+
+    public Status convertToEntity(StatusDto dto) {
+        if (dto == null) {
+            return null;
+        }
+
+        Status status = new Status();
+        status.setName(dto.getName());
+        return status;
+    }
+
+
+    public TechnologyDto convertToDto(Technology technology) {
+        if (technology == null) {
+            return null;
+        }
+
+        TechnologyDto dto = new TechnologyDto();
+        dto.setId(technology.getId());
+        dto.setName(technology.getName());
+        return dto;
+    }
+
+    public Technology convertToEntity(TechnologyDto dto) {
+        if (dto == null) {
+            return null;
+        }
+
+        Technology technology = new Technology();
+        technology.setName(dto.getName());
+        return technology;
     }
 }

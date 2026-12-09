@@ -1,6 +1,7 @@
 package com.vedrunaSevilla.product.persistance.model;
 
 import java.util.List;
+
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -15,20 +16,18 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity 
-@Table (name = "trainers")
+@Table (name = "status")
 @NoArgsConstructor
-@Getter 
+@Getter
 @Setter
-public class Trainer {
+public class Status {
     @Id 
+    @Column (name = "status_id")
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column (name = "id")
     private Long id;
-    @Column (name = "name")
+    @Column (name = "status_name")
     private String name;
-    @Column (name = "hometown")
-    private String hometown;
 
-    @OneToMany (mappedBy = "trainer" ,cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    List<Pokemon> pokemonList;
+    @OneToMany (mappedBy = "status", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    List<Proyecto> proyectoList;
 }

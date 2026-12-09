@@ -2,9 +2,19 @@ spring:
   application:
     name: Producto
   datasource:
-    url: jdbc:mysql://localhost:3306/pokemondb?createDatabaseIfNotExist=true&useUnicode=true
-    password: Rafael27
+    url: jdbc:mysql://localhost:3306/proyectosdb?createDatabaseIfNotExist=true&useUnicode=true
+    username: root
+    password: root
     driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
     hibernate:
       ddl-auto: none
+  mvc:
+    problemdetails:
+      enabled: true
+      
+server:
+  port: 8080
+  error:
+    include-stacktrace: never
+    include-message: always

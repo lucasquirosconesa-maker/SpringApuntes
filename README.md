@@ -1,442 +1,75 @@
-<div align="center">
-
-# 🛒 Product API
-
-### Mi primera API REST con Spring Boot
-
-![Java](https://img.shields.io/badge/Java-17-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
-![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.1-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)
-![MySQL](https://img.shields.io/badge/MySQL-8-4479A1?style=for-the-badge&logo=mysql&logoColor=white)
-![Maven](https://img.shields.io/badge/Maven-C71A36?style=for-the-badge&logo=apachemaven&logoColor=white)
-![Lombok](https://img.shields.io/badge/Lombok-BC4521?style=for-the-badge)
-
-*Escuela Profesional Vedruna Sevilla · 2º DAM · Desarrollo de Aplicaciones Web. Microservicios*
-
-</div>
-
----
-
-## 📖 Índice
-
-1. [¿Qué vamos a construir?](#-qué-vamos-a-construir)
-2. [La arquitectura en capas](#️-la-arquitectura-en-capas)
-3. [Estructura del proyecto](#-estructura-del-proyecto)
-4. [Las dependencias (`pom.xml`)](#-las-dependencias-pomxml)
-5. [La base de datos](#️-la-base-de-datos)
-6. [La configuración (`application.yaml`)](#️-la-configuración-applicationyaml)
-7. [El código, capa a capa](#-el-código-capa-a-capa)
-8. [Cómo arrancar el proyecto](#-cómo-arrancar-el-proyecto)
-9. [Probar la API](#-probar-la-api)
-10. [Chuleta de anotaciones](#-chuleta-de-anotaciones)
-
----
-
-## 🎯 ¿Qué vamos a construir?
-
-Una **API REST** que se conecta a una base de datos **MySQL** y devuelve la lista de productos de una tienda en formato **JSON**.
-
-```
-GET http://localhost:8080/api/v1/products
-```
-
-```json
-[
-  {
-    "productId": 1,
-    "name": "Iphone 18 PRO Max",
-    "price": 1319.0,
-    "description": "Ultima version ya a la venta",
-    "sku": "X4OS"
-  }
-]
-```
-
-Es un ejemplo pequeño, pero ya tiene **todas las piezas** que tendrá cualquier microservicio que hagamos durante el curso.
-
----
-
-## 🏗️ La arquitectura en capas
-
-Cada capa tiene **una sola responsabilidad** y solo habla con la capa que tiene justo debajo.
-
-```mermaid
-flowchart LR
-    C([🌐 Cliente<br/>Navegador / Postman]) -->|HTTP GET| CT
-    subgraph APP [Spring Boot]
-        CT[🎮 Controller<br/>ProductController] --> S[🧠 Service<br/>ProductService]
-        S --> R[📦 Repository<br/>ProductRespository]
-    end
-    R -->|SQL| DB[(🐬 MySQL<br/>Tiendadb)]
-    DB -.->|filas| R
-    R -.->|List&lt;Product&gt;| S
-    S -.->|List&lt;Product&gt;| CT
-    CT -.->|JSON| C
-```
-
-| Capa | Pregunta que responde | Clase |
-|------|----------------------|-------|
-| 🎮 **Controller** | *¿Qué URL me han pedido y qué devuelvo?* | `ProductController` |
-| 🧠 **Service** | *¿Qué lógica de negocio hay que aplicar?* | `ProductService` / `ProductServiceImpl` |
-| 📦 **Repository** | *¿Cómo leo y guardo en la base de datos?* | `ProductRespository` |
-| 🧱 **Model** | *¿Cómo es un producto?* | `Product` |
-
-> 💡 **¿Por qué tantas capas para algo tan simple?** Porque cuando el proyecto crezca (validaciones, seguridad, varias tablas...), cada cosa tendrá su sitio y el código seguirá siendo fácil de entender y de cambiar.
-
----
-
-## 📁 Estructura del proyecto
-
-```
-product/
-├── 📄 pom.xml                          ← Dependencias (Maven)
-├── 📄 mvnw / mvnw.cmd                  ← Maven Wrapper (no hace falta instalar Maven)
-└── src/
-    ├── main/
-    │   ├── java/com/vedrunaSevilla/product/
-    │   │   ├── 🚀 ProductApplication.java       ← Punto de entrada
-    │   │   ├── controller/
-    │   │   │   └── ProductController.java       ← Capa web (endpoints)
-    │   │   ├── service/
-    │   │   │   ├── ProductService.java          ← Interfaz (el "qué")
-    │   │   │   └── ProductServiceImpl.java      ← Implementación (el "cómo")
-    │   │   └── persistance/
-    │   │       ├── model/
-    │   │       │   └── Product.java             ← Entidad (tabla products)
-    │   │       └── repository/
-    │   │           └── ProductRespository.java  ← Acceso a datos
-    │   └── resources/
-    │       ├── ⚙️ application.yaml              ← Configuración
-    │       └── db/
-    │           ├── db.sql                       ← Crea la tabla
-    │           └── data.sql                     ← Datos de ejemplo
-    └── test/
-        └── .../ProductApplicationTests.java
-```
-
----
-
-## 📦 Las dependencias (`pom.xml`)
-
-| Dependencia | ¿Para qué sirve? |
-|-------------|------------------|
-| `spring-boot-starter-webmvc` | Crear la API REST y levantar un servidor **Tomcat** embebido en el puerto `8080`. |
-| `spring-boot-starter-data-jpa` | Trabajar con la base de datos usando **objetos Java** en vez de escribir SQL a mano (JPA + Hibernate). |
-| `mysql-connector-j` | El **driver** que permite a Java hablar con MySQL. |
-| `lombok` | Genera automáticamente getters, setters, constructores... ¡Menos código repetitivo! |
-| `spring-boot-devtools` | Reinicia la aplicación sola cuando guardamos cambios. |
-| `*-test` | Herramientas para hacer tests (las veremos más adelante). |
-
-> ⚠️ **Lombok** necesita que tu IDE tenga la extensión/plugin instalado (en VS Code viene con el *Extension Pack for Java*; en IntelliJ viene de serie).
-
----
-
-## 🗄️ La base de datos
-
-Tenemos una única tabla, `products`, dentro de la base de datos `Tiendadb`.
-
-```mermaid
-erDiagram
-    PRODUCTS {
-        BIGINT product_id PK "AUTO_INCREMENT"
-        VARCHAR product_name
-        VARCHAR product_code
-        VARCHAR product_description
-        DOUBLE product_price
-    }
-```
-
-**`db/db.sql`** — crea la tabla:
-
-```sql
-CREATE TABLE Tiendadb.products (
-    product_id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    product_name VARCHAR(255),
-    product_code VARCHAR(255),
-    product_description VARCHAR(255),
-    product_price DOUBLE
-);
-```
-
-**`db/data.sql`** — inserta un producto de prueba:
-
-```sql
-INSERT INTO Tiendadb.products (product_name, product_code, product_description, product_price)
-VALUES ('Iphone 18 PRO Max', 'X4OS', 'Ultima version ya a la venta', 1319.00);
-```
-
----
-
-## ⚙️ La configuración (`application.yaml`)
-
-```yaml
-spring:
-  application:
-    name: Producto
-  datasource:
-    url: jdbc:mysql://localhost:3306/Tiendadb?createDatabaseIfNotExist=true&...
-    username: root
-    password: TU_CONTRASEÑA
-    driver-class-name: com.mysql.cj.jdbc.Driver
-  jpa:
-    hibernate:
-      ddl-auto: none
-```
-
-| Propiedad | Significado |
-|-----------|-------------|
-| `datasource.url` | Dónde está la BD: MySQL en `localhost`, puerto `3306`, base de datos `Tiendadb`. |
-| `createDatabaseIfNotExist=true` | Si la base de datos no existe, la crea al arrancar. |
-| `username` / `password` | Credenciales de **tu** MySQL. ✏️ ¡Cámbialas por las tuyas! |
-| `ddl-auto: none` | Hibernate **no toca** las tablas: las creamos nosotros con nuestros scripts SQL. |
-
----
-
-## 🧩 El código, capa a capa
-
-### 🚀 1. El punto de entrada — `ProductApplication`
-
-```java
-@SpringBootApplication
-public class ProductApplication {
-    public static void main(String[] args) {
-        SpringApplication.run(ProductApplication.class, args);
-    }
-}
-```
-
-`@SpringBootApplication` le dice a Spring: *"arranca aquí, configura todo automáticamente y busca mis clases (`@Service`, `@RestController`...) en este paquete y sus subpaquetes"*.
-
----
-
-### 🧱 2. El modelo — `Product`
-
-Una **entidad** es una clase Java que representa una **tabla** de la base de datos. Cada objeto `Product` es una **fila**.
-
-```java
-@Entity
-@Table(name = "products")
-@NoArgsConstructor
-@Data
-public class Product {
-
-    @Id
-    @Column(name = "product_id")
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long productId;
-
-    @Column(name = "product_name")
-    private String name;
-
-    @Column(name = "product_price")
-    private double price;
-
-    @Column(name = "product_description")
-    private String description;
-
-    @Column(name = "product_code")
-    private String sku;
-}
-```
-
-🔗 **Mapeo tabla ↔ clase:**
-
-| Columna en MySQL | Atributo en Java | Nombre en el JSON |
-|------------------|------------------|-------------------|
-| `product_id` | `productId` | `"productId"` |
-| `product_name` | `name` | `"name"` |
-| `product_price` | `price` | `"price"` |
-| `product_description` | `description` | `"description"` |
-| `product_code` | `sku` | `"sku"` |
+# Proyecto de primera evaluación API
 
-> 💡 Fíjate: gracias a `@Column(name = ...)` el atributo en Java **no tiene por qué llamarse igual** que la columna. Por ejemplo, `product_code` en la BD es `sku` en Java. Y el JSON usa el nombre del **atributo Java**, no el de la columna.
+## Funcionamiento y activación
 
----
+La API permite manejar una extensa red de proyectos con múltiples integrantes.
 
-### 📦 3. El repositorio — `ProductRespository`
+Cada proyecto puede tener:
 
-```java
-public interface ProductRespository extends JpaRepository<Product, Long> {
-}
-```
+- Id
+- Nombre
+- Status
+- Fecha de inicio y final
+- Una lista de desarrolladores (devs)
+- Una lista de tecnologías utilizadas
+- Una descripción
+- Links tanto al repositorio en línea como a una demo
 
-¡Una interfaz **vacía**... y ya funciona! 🪄
+Se enciende dándole al botón de inicio de VSCode
 
-Al extender `JpaRepository<Product, Long>` (entidad, tipo del id), Spring Data JPA nos **regala** un montón de métodos sin escribir ni una línea:
+## Base de datos
 
-| Método | SQL equivalente |
-|--------|-----------------|
-| `findAll()` | `SELECT * FROM products` |
-| `findById(id)` | `SELECT * FROM products WHERE product_id = ?` |
-| `save(product)` | `INSERT ...` o `UPDATE ...` |
-| `deleteById(id)` | `DELETE FROM products WHERE product_id = ?` |
-| `count()` | `SELECT COUNT(*) FROM products` |
+Relaciones de tablas:
 
----
+- Status 1:n Proyecto
+  - Cada proyecto puede tener un solo estado, pero múltiples proyectos pueden tener el mismo estado
+- Proyecto n:m Tecnología
+  - Cada proyecto puede tener varias tecnologías y cada tecnología puede ser usado por múltiples proyectos
+  - Esto se hace mediante la tabla intermedia "technologies_used_in_projects"
+- Proyecto n:m Developer
+  - Cada Developer puede participar en múltiples proyectos y en cada proyecto pueden participar múltiples developers
+  - Esto se gestiona mediante la tabla intermedia "developers_worked_on_projects"
 
-### 🧠 4. El servicio — `ProductService` + `ProductServiceImpl`
+![alt text](image.png)
 
-Separamos el **contrato** (interfaz) de la **implementación**:
+## Endpoints de la API
 
-```java
-public interface ProductService {
-    public List<Product> getAllProducts();
-}
-```
+url: <http://localhost:8080/api/v1>
 
-```java
-@Service
-@AllArgsConstructor
-public class ProductServiceImpl implements ProductService {
+### Projects
 
-    ProductRespository productRespository;
+- GET /projects: Devuelve todos los proyectos junto con su estado, las tecnologías usadas y los desarrolladores que participaron.
+  - Retorna un `ResponseEntity<List<ProyectoDto>>`.
+- GET /projects/{word}: Busca y devuelve los proyectos cuyo nombre contenga la palabra indicada, con la misma estructura detallada.
+  - Retorna un `ResponseEntity<List<ProyectoDto>>`.
+- GET /projects/status/{statusId}: Obtiene los proyectos que están en un estado concreto. Si el estado no existe, devuelve un error 404.
+  - Retorna un `ResponseEntity<List<ProyectoDto>>`.
+- POST /projects: Crea e inserta un nuevo proyecto.
+  - Retorna un `ResponseEntity<ProyectoDto>`.
+- PUT /projects/{id}: Edita los datos de un proyecto existente según su ID. Si no existe, devuelve 404.
+  - Retorna un `ResponseEntity<ProyectoDto>`.
+- DELETE /projects/{id}: Elimina un proyecto existente según su ID. Si no existe, devuelve 404.
+  - Retorna un `ResponseEntity<Void>`.
+- POST /projects/{projectId}/developers/{devId}: Asigna un programador existente a un proyecto existente. Devuelve 404 si alguno de los dos no existe.
+  - Retorna un `ResponseEntity<Void>`.
 
-    @Override
-    public List<Product> getAllProducts() {
-        return productRespository.findAll();
-    }
-}
-```
+### Developers
 
-- `@Service` → Spring crea un objeto de esta clase y lo gestiona él (es un **bean**).
-- `@AllArgsConstructor` → Lombok genera un constructor con el repositorio como parámetro, y Spring lo usa para **inyectarlo** automáticamente.
+- POST /developers: Inserta un nuevo programador.  - Retorna un `ResponseEntity<DeveloperDto>`.
+- DELETE /developers/{id}: Borra un programador existente según su ID. Devuelve 404 si no existe.
+  - Retorna un `ResponseEntity<Void>`.
+- GET /developers/ranking: Devuelve la lista de programadores ordenada de mayor a menor según el número de proyectos en los que han trabajado (incluyendo con 0 a los que no tengan ninguno).
+  - Retorna un `ResponseEntity<List<DevRank>>`.
 
-> 💉 **Inyección de dependencias:** nosotros **nunca** hacemos `new ProductRespository()`. Declaramos lo que necesitamos y Spring nos lo da ya creado. A esto se le llama *Inversión de Control (IoC)*.
+### Technologies
 
----
+- POST /technologies: Inserta una nueva tecnología.
+  - Retorna un `ResponseEntity<TechnologyDto>`.
+- DELETE /technologies/{id}: Borra una tecnología existente según su ID. Devuelve 404 si no existe.
+  - Retorna un `ResponseEntity<Void>`.
 
-### 🎮 5. El controlador — `ProductController`
+## Decisiones de diseño
 
-```java
-@RestController
-@RequestMapping("/api/v1/products")
-@CrossOrigin
-@AllArgsConstructor
-public class ProductController {
-
-    ProductService productService;
-
-    @GetMapping
-    public List<Product> getAllProducts() {
-        return productService.getAllProducts();
-    }
-}
-```
-
-- `@RestController` → esta clase atiende peticiones HTTP y lo que devuelve se convierte **automáticamente a JSON**.
-- `@RequestMapping("/api/v1/products")` → la URL base de todos sus endpoints.
-- `@GetMapping` → este método responde a peticiones **GET** en esa URL.
-- `@CrossOrigin` → permite que un frontend alojado en otro dominio/puerto (por ejemplo, Angular o React) pueda llamar a la API (**CORS**).
-
-> 💡 Fíjate en que el controlador depende de la **interfaz** `ProductService`, no de `ProductServiceImpl`. Si mañana cambiamos la implementación, el controlador ni se entera.
-
----
-
-## 🚀 Cómo arrancar el proyecto
-
-### ✅ Requisitos
-
-- ☕ **JDK 17** o superior
-- 🐬 **MySQL** en marcha en `localhost:3306`
-- 🧰 Un IDE: VS Code (con *Extension Pack for Java* + *Spring Boot Extension Pack*) o IntelliJ IDEA
-
-### 1️⃣ Prepara la base de datos
-
-Abre MySQL Workbench (o la consola de MySQL) y ejecuta:
-
-```sql
-CREATE DATABASE IF NOT EXISTS Tiendadb;
-```
-
-Después ejecuta, **en este orden**, los scripts:
-
-1. `src/main/resources/db/db.sql` → crea la tabla
-2. `src/main/resources/db/data.sql` → mete el producto de prueba
-
-### 2️⃣ Configura tus credenciales
-
-Edita `src/main/resources/application.yaml` y pon **tu** usuario y contraseña de MySQL:
-
-```yaml
-    username: root
-    password: TU_CONTRASEÑA
-```
-
-### 3️⃣ Arranca la aplicación
-
-Desde el IDE, pulsa ▶️ **Run** sobre `ProductApplication.java`, o desde la terminal:
-
-```bash
-# macOS / Linux
-./mvnw spring-boot:run
-
-# Windows
-mvnw.cmd spring-boot:run
-```
-
-Si todo va bien, verás en la consola algo parecido a:
-
-```
-Tomcat started on port 8080 (http) with context path '/'
-Started ProductApplication in 2.345 seconds
-```
-
----
-
-## 🧪 Probar la API
-
-| Método | Endpoint | Descripción |
-|:------:|----------|-------------|
-| ![GET](https://img.shields.io/badge/GET-2ea44f?style=flat-square) | `/api/v1/products` | Devuelve todos los productos |
-
-**Opción A — Navegador 🌐**
-
-Abre 👉 [http://localhost:8080/api/v1/products](http://localhost:8080/api/v1/products)
-
-**Opción B — Terminal 💻**
-
-```bash
-curl http://localhost:8080/api/v1/products
-```
-
-**Opción C — Postman / Thunder Client 📮**
-
-Crea una petición `GET` a `http://localhost:8080/api/v1/products` y pulsa **Send**.
-
----
-
-## 📝 Chuleta de anotaciones
-
-| Anotación | Dónde | ¿Qué hace? |
-|-----------|-------|------------|
-| `@SpringBootApplication` | Clase principal | Arranca y autoconfigura Spring Boot |
-| `@RestController` | Controller | Clase que atiende HTTP y responde JSON |
-| `@RequestMapping` | Controller | Ruta base de la clase |
-| `@GetMapping` | Método | Responde a peticiones GET |
-| `@CrossOrigin` | Controller | Habilita CORS |
-| `@Service` | Service | Marca la clase como bean de lógica de negocio |
-| `@Entity` | Model | La clase representa una tabla |
-| `@Table` | Model | Nombre de la tabla |
-| `@Id` | Atributo | Clave primaria |
-| `@GeneratedValue` | Atributo | El id lo genera la BD (AUTO_INCREMENT) |
-| `@Column` | Atributo | Nombre de la columna |
-| `@Data` 🌶️ | Model | *(Lombok)* getters, setters, `toString`, `equals`, `hashCode` |
-| `@NoArgsConstructor` 🌶️ | Model | *(Lombok)* constructor vacío (JPA lo necesita) |
-| `@AllArgsConstructor` 🌶️ | Controller / Service | *(Lombok)* constructor con todos los atributos → inyección de dependencias |
-
----
-
-## 🔜 Próximamente...
-
-- [x] Listar todos los productos (`GET`)
-- [ ] Buscar un producto por id (`GET /{id}`)
-- [ ] Crear un producto (`POST`)
-- [ ] Modificar un producto (`PUT`)
-- [ ] Borrar un producto (`DELETE`)
-
----
-
-<div align="center">
-
-Hecho con ☕ y 💚 en **Vedruna Sevilla**
-
-</div>
+- Si un developer o tecnología se borra, este se borra también de los proyectos que lo tengan asignado
+- Lo mismo si se borra un proyecto, este desaparece de las referencias
+- Para los rankings decidí que era mejor idea simplemente usar una clase extra llamada DevRanks. La alternativa era hacer una lista con alguna otra cosa que me permitiera meter 2 valores de la clase Developer junto a un valor nuevo que fuera el developerList.size(), barajé la posibilidad de un array de strings o un map pero eso habría sido mucho más complicado así que me fui por la vía fácil y simplemente hice una clase para eso.
